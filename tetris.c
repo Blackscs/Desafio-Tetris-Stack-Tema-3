@@ -3,6 +3,7 @@
 #include <time.h>
 
 #define TAMANHO_FILA 5
+#define TAMANHO_PILHA 3
 #define NUM_TIPOS_PECAS 4
 
 // Definição da estrutura para representar uma peça
@@ -17,68 +18,98 @@ typedef struct {
     int frente;
     int tras;
     int tamanho;
-    int contador_id; // Contador para gerar IDs únicos
 } Fila;
+
+// Definição da estrutura da pilha
+typedef struct {
+    Peca pecas[TAMANHO_PILHA];
+    int topo;
+    int tamanho;
+} Pilha;
 
 // Protótipos das funções
 void inicializarFila(Fila *fila);
+void inicializarPilha(Pilha *pilha);
 int filaVazia(Fila *fila);
 int filaCheia(Fila *fila);
+int pilhaVazia(Pilha *pilha);
+int pilhaCheia(Pilha *pilha);
 void enqueue(Fila *fila, Peca peca);
 Peca dequeue(Fila *fila);
-Peca gerarPeca(Fila *fila);
-void exibirFila(Fila *fila);
+void push(Pilha *pilha, Peca peca);
+Peca pop(Pilha *pilha);
+Peca gerarPeca(int *contador_id);
+void exibirEstado(Fila *fila, Pilha *pilha);
 void mostrarMenu();
 
 int main() {
     Fila fila;
+    Pilha pilha;
     int opcao;
+    int contador_id = 0;
     
     // Inicializar random seed
     srand(time(NULL));
     
-    // Inicializar a fila
+    // Inicializar estruturas
     inicializarFila(&fila);
+    inicializarPilha(&pilha);
     
-    printf("=== Tetris Stack - Simulador de Fila de Pecas ===\n\n");
+    printf("=== Tetris Stack - Gerenciador de Pecas ===\n\n");
     
     // Preencher a fila inicial com 5 peças
     for (int i = 0; i < TAMANHO_FILA; i++) {
-        Peca novaPeca = gerarPeca(&fila);
+        Peca novaPeca = gerarPeca(&contador_id);
         enqueue(&fila, novaPeca);
     }
     
     do {
-        exibirFila(&fila);
+        exibirEstado(&fila, &pilha);
         mostrarMenu();
         
         printf("\nDigite sua opcao: ");
         scanf("%d", &opcao);
         
         switch (opcao) {
-            case 1: // Jogar peça (dequeue)
+            case 1: // Jogar peça (dequeue da fila)
                 if (!filaVazia(&fila)) {
                     Peca pecaRemovida = dequeue(&fila);
-                    printf(">>> Pecas jogada: [%c %d]\n", pecaRemovida.nome, pecaRemovida.id);
+                    printf(">>> Peca jogada: [%c %d]\n", pecaRemovida.nome, pecaRemovida.id);
                     
-                    // Adicionar uma nova peça automaticamente
-                    if (!filaCheia(&fila)) {
-                        Peca novaPeca = gerarPeca(&fila);
-                        enqueue(&fila, novaPeca);
-                        printf(">>> Nova peca adicionada: [%c %d]\n", novaPeca.nome, novaPeca.id);
-                    }
+                    // Adicionar uma nova peça automaticamente para manter fila cheia
+                    Peca novaPeca = gerarPeca(&contador_id);
+                    enqueue(&fila, novaPeca);
+                    printf(">>> Nova peca adicionada a fila: [%c %d]\n", novaPeca.nome, novaPeca.id);
                 } else {
                     printf(">>> Erro: Fila vazia! Nao ha pecas para jogar.\n");
                 }
                 break;
                 
-            case 2: // Inserir nova peça (enqueue)
-                if (!filaCheia(&fila)) {
-                    Peca novaPeca = gerarPeca(&fila);
-                    enqueue(&fila, novaPeca);
-                    printf(">>> Nova peca adicionada: [%c %d]\n", novaPeca.nome, novaPeca.id);
+            case 2: // Reservar peça (mover da fila para pilha)
+                if (!filaVazia(&fila)) {
+                    if (!pilhaCheia(&pilha)) {
+                        Peca pecaReservada = dequeue(&fila);
+                        push(&pilha, pecaReservada);
+                        printf(">>> Peca reservada: [%c %d]\n", pecaReservada.nome, pecaReservada.id);
+                        
+                        // Adicionar uma nova peça automaticamente para manter fila cheia
+                        Peca novaPeca = gerarPeca(&contador_id);
+                        enqueue(&fila, novaPeca);
+                        printf(">>> Nova peca adicionada a fila: [%c %d]\n", novaPeca.nome, novaPeca.id);
+                    } else {
+                        printf(">>> Erro: Pilha de reserva cheia! Nao e possivel reservar mais pecas.\n");
+                    }
                 } else {
-                    printf(">>> Erro: Fila cheia! Nao e possivel adicionar mais pecas.\n");
+                    printf(">>> Erro: Fila vazia! Nao ha pecas para reservar.\n");
+                }
+                break;
+                
+            case 3: // Usar peça reservada (pop da pilha)
+                if (!pilhaVazia(&pilha)) {
+                    Peca pecaUsada = pop(&pilha);
+                    printf(">>> Peca reservada usada: [%c %d]\n", pecaUsada.nome, pecaUsada.id);
+                } else {
+                    printf(">>> Erro: Pilha de reserva vazia! Nao ha pecas reservadas para usar.\n");
                 }
                 break;
                 
@@ -108,7 +139,12 @@ void inicializarFila(Fila *fila) {
     fila->frente = 0;
     fila->tras = -1;
     fila->tamanho = 0;
-    fila->contador_id = 0;
+}
+
+// Inicializa a pilha com valores padrão
+void inicializarPilha(Pilha *pilha) {
+    pilha->topo = -1;
+    pilha->tamanho = 0;
 }
 
 // Verifica se a fila está vazia
@@ -119,6 +155,16 @@ int filaVazia(Fila *fila) {
 // Verifica se a fila está cheia
 int filaCheia(Fila *fila) {
     return fila->tamanho == TAMANHO_FILA;
+}
+
+// Verifica se a pilha está vazia
+int pilhaVazia(Pilha *pilha) {
+    return pilha->tamanho == 0;
+}
+
+// Verifica se a pilha está cheia
+int pilhaCheia(Pilha *pilha) {
+    return pilha->tamanho == TAMANHO_PILHA;
 }
 
 // Adiciona uma peça ao final da fila
@@ -144,8 +190,31 @@ Peca dequeue(Fila *fila) {
     return pecaVazia;
 }
 
+// Adiciona uma peça ao topo da pilha
+void push(Pilha *pilha, Peca peca) {
+    if (!pilhaCheia(pilha)) {
+        pilha->topo++;
+        pilha->pecas[pilha->topo] = peca;
+        pilha->tamanho++;
+    }
+}
+
+// Remove e retorna a peça do topo da pilha
+Peca pop(Pilha *pilha) {
+    Peca pecaVazia = {' ', -1}; // Peça vazia para retorno de erro
+    
+    if (!pilhaVazia(pilha)) {
+        Peca pecaRemovida = pilha->pecas[pilha->topo];
+        pilha->topo--;
+        pilha->tamanho--;
+        return pecaRemovida;
+    }
+    
+    return pecaVazia;
+}
+
 // Gera uma peça aleatória com ID único
-Peca gerarPeca(Fila *fila) {
+Peca gerarPeca(int *contador_id) {
     char tiposPecas[NUM_TIPOS_PECAS] = {'I', 'O', 'T', 'L'};
     Peca novaPeca;
     
@@ -154,34 +223,48 @@ Peca gerarPeca(Fila *fila) {
     novaPeca.nome = tiposPecas[indiceTipo];
     
     // Atribuir ID único
-    novaPeca.id = fila->contador_id;
-    fila->contador_id++;
+    novaPeca.id = *contador_id;
+    (*contador_id)++;
     
     return novaPeca;
 }
 
-// Exibe o estado atual da fila
-void exibirFila(Fila *fila) {
-    printf("=== FILA DE PECAS FUTURAS ===\n");
+// Exibe o estado atual da fila e pilha
+void exibirEstado(Fila *fila, Pilha *pilha) {
+    printf("=== ESTADO ATUAL ===\n");
     
+    // Exibir fila de peças
+    printf("Fila de pecas: ");
     if (filaVazia(fila)) {
-        printf("Fila vazia!\n");
+        printf("Vazia");
     } else {
         int indice = fila->frente;
         for (int i = 0; i < fila->tamanho; i++) {
             printf("[%c %d] ", fila->pecas[indice].nome, fila->pecas[indice].id);
             indice = (indice + 1) % TAMANHO_FILA;
         }
-        printf("\n");
     }
-    printf("=============================\n");
+    printf("\n");
+    
+    // Exibir pilha de reserva
+    printf("Pilha de reserva (Topo -> Base): ");
+    if (pilhaVazia(pilha)) {
+        printf("Vazia");
+    } else {
+        for (int i = pilha->topo; i >= 0; i--) {
+            printf("[%c %d] ", pilha->pecas[i].nome, pilha->pecas[i].id);
+        }
+    }
+    printf("\n");
+    printf("====================\n");
 }
 
 // Mostra o menu de opções
 void mostrarMenu() {
     printf("\n--- OPCOES DISPONIVEIS ---\n");
-    printf("1 - Jogar peca (dequeue)\n");
-    printf("2 - Inserir nova peca (enqueue)\n");
+    printf("1 - Jogar peca\n");
+    printf("2 - Reservar peca\n");
+    printf("3 - Usar peca reservada\n");
     printf("0 - Sair\n");
     printf("---------------------------\n");
 }

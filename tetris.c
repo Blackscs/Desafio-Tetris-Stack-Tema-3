@@ -41,6 +41,8 @@ Peca pop(Pilha *pilha);
 Peca gerarPeca(int *contador_id);
 void exibirEstado(Fila *fila, Pilha *pilha);
 void mostrarMenu();
+void trocarPecaFrente(Fila *fila, Pilha *pilha);
+void trocarMultipla(Fila *fila, Pilha *pilha);
 
 int main() {
     Fila fila;
@@ -55,7 +57,7 @@ int main() {
     inicializarFila(&fila);
     inicializarPilha(&pilha);
     
-    printf("=== Tetris Stack - Gerenciador de Pecas ===\n\n");
+    printf("=== Tetris Stack - Gerenciador Avancado de Pecas ===\n\n");
     
     // Preencher a fila inicial com 5 peças
     for (int i = 0; i < TAMANHO_FILA; i++) {
@@ -67,21 +69,21 @@ int main() {
         exibirEstado(&fila, &pilha);
         mostrarMenu();
         
-        printf("\nDigite sua opcao: ");
+        printf("\nOpcao escolhida: ");
         scanf("%d", &opcao);
         
         switch (opcao) {
             case 1: // Jogar peça (dequeue da fila)
                 if (!filaVazia(&fila)) {
                     Peca pecaRemovida = dequeue(&fila);
-                    printf(">>> Peca jogada: [%c %d]\n", pecaRemovida.nome, pecaRemovida.id);
+                    printf("Acao: peca jogada [%c %d]\n", pecaRemovida.nome, pecaRemovida.id);
                     
                     // Adicionar uma nova peça automaticamente para manter fila cheia
                     Peca novaPeca = gerarPeca(&contador_id);
                     enqueue(&fila, novaPeca);
-                    printf(">>> Nova peca adicionada a fila: [%c %d]\n", novaPeca.nome, novaPeca.id);
+                    printf("Nova peca adicionada a fila: [%c %d]\n", novaPeca.nome, novaPeca.id);
                 } else {
-                    printf(">>> Erro: Fila vazia! Nao ha pecas para jogar.\n");
+                    printf("Erro: Fila vazia! Nao ha pecas para jogar.\n");
                 }
                 break;
                 
@@ -90,35 +92,43 @@ int main() {
                     if (!pilhaCheia(&pilha)) {
                         Peca pecaReservada = dequeue(&fila);
                         push(&pilha, pecaReservada);
-                        printf(">>> Peca reservada: [%c %d]\n", pecaReservada.nome, pecaReservada.id);
+                        printf("Acao: peca reservada [%c %d]\n", pecaReservada.nome, pecaReservada.id);
                         
                         // Adicionar uma nova peça automaticamente para manter fila cheia
                         Peca novaPeca = gerarPeca(&contador_id);
                         enqueue(&fila, novaPeca);
-                        printf(">>> Nova peca adicionada a fila: [%c %d]\n", novaPeca.nome, novaPeca.id);
+                        printf("Nova peca adicionada a fila: [%c %d]\n", novaPeca.nome, novaPeca.id);
                     } else {
-                        printf(">>> Erro: Pilha de reserva cheia! Nao e possivel reservar mais pecas.\n");
+                        printf("Erro: Pilha de reserva cheia! Nao e possivel reservar mais pecas.\n");
                     }
                 } else {
-                    printf(">>> Erro: Fila vazia! Nao ha pecas para reservar.\n");
+                    printf("Erro: Fila vazia! Nao ha pecas para reservar.\n");
                 }
                 break;
                 
             case 3: // Usar peça reservada (pop da pilha)
                 if (!pilhaVazia(&pilha)) {
                     Peca pecaUsada = pop(&pilha);
-                    printf(">>> Peca reservada usada: [%c %d]\n", pecaUsada.nome, pecaUsada.id);
+                    printf("Acao: peca reservada usada [%c %d]\n", pecaUsada.nome, pecaUsada.id);
                 } else {
-                    printf(">>> Erro: Pilha de reserva vazia! Nao ha pecas reservadas para usar.\n");
+                    printf("Erro: Pilha de reserva vazia! Nao ha pecas reservadas para usar.\n");
                 }
                 break;
                 
+            case 4: // Trocar peça da frente da fila com topo da pilha
+                trocarPecaFrente(&fila, &pilha);
+                break;
+                
+            case 5: // Troca múltipla entre fila e pilha
+                trocarMultipla(&fila, &pilha);
+                break;
+                
             case 0: // Sair
-                printf(">>> Saindo do programa...\n");
+                printf("Saindo do programa...\n");
                 break;
                 
             default:
-                printf(">>> Opcao invalida! Tente novamente.\n");
+                printf("Opcao invalida! Tente novamente.\n");
                 break;
         }
         
@@ -247,7 +257,7 @@ void exibirEstado(Fila *fila, Pilha *pilha) {
     printf("\n");
     
     // Exibir pilha de reserva
-    printf("Pilha de reserva (Topo -> Base): ");
+    printf("Pilha de reserva (Topo -> base): ");
     if (pilhaVazia(pilha)) {
         printf("Vazia");
     } else {
@@ -256,15 +266,73 @@ void exibirEstado(Fila *fila, Pilha *pilha) {
         }
     }
     printf("\n");
-    printf("====================\n");
 }
 
 // Mostra o menu de opções
 void mostrarMenu() {
     printf("\n--- OPCOES DISPONIVEIS ---\n");
-    printf("1 - Jogar peca\n");
-    printf("2 - Reservar peca\n");
-    printf("3 - Usar peca reservada\n");
+    printf("1 - Jogar peca da frente da fila\n");
+    printf("2 - Enviar peca da fila para a pilha de reserva\n");
+    printf("3 - Usar peca da pilha de reserva\n");
+    printf("4 - Trocar peca da frente da fila com o topo da pilha\n");
+    printf("5 - Trocar os 3 primeiros da fila com as 3 pecas da pilha\n");
     printf("0 - Sair\n");
     printf("---------------------------\n");
+}
+
+// Troca a peça da frente da fila com o topo da pilha
+void trocarPecaFrente(Fila *fila, Pilha *pilha) {
+    if (filaVazia(fila) || pilhaVazia(pilha)) {
+        printf("Erro: Para trocar, ambas fila e pilha devem conter pecas.\n");
+        return;
+    }
+    
+    // Obter as peças a serem trocadas
+    Peca pecaFila = fila->pecas[fila->frente];
+    Peca pecaPilha = pilha->pecas[pilha->topo];
+    
+    // Realizar a troca
+    fila->pecas[fila->frente] = pecaPilha;
+    pilha->pecas[pilha->topo] = pecaFila;
+    
+    printf("Acao: troca realizada entre [%c %d] (fila) e [%c %d] (pilha)\n", 
+           pecaFila.nome, pecaFila.id, pecaPilha.nome, pecaPilha.id);
+}
+
+// Troca múltipla entre as três primeiras peças da fila e as três da pilha
+void trocarMultipla(Fila *fila, Pilha *pilha) {
+    if (fila->tamanho < 3 || pilha->tamanho < 3) {
+        printf("Erro: Para troca multipla, ambas fila e pilha devem ter pelo menos 3 pecas.\n");
+        printf("Fila tem %d pecas, Pilha tem %d pecas.\n", fila->tamanho, pilha->tamanho);
+        return;
+    }
+    
+    // Arrays temporários para armazenar as peças
+    Peca tempFila[3], tempPilha[3];
+    
+    // Armazenar as três primeiras peças da fila
+    int indiceFila = fila->frente;
+    for (int i = 0; i < 3; i++) {
+        tempFila[i] = fila->pecas[indiceFila];
+        indiceFila = (indiceFila + 1) % TAMANHO_FILA;
+    }
+    
+    // Armazenar as três peças da pilha
+    for (int i = 0; i < 3; i++) {
+        tempPilha[i] = pilha->pecas[pilha->topo - i];
+    }
+    
+    // Colocar as peças da pilha na fila
+    indiceFila = fila->frente;
+    for (int i = 0; i < 3; i++) {
+        fila->pecas[indiceFila] = tempPilha[i];
+        indiceFila = (indiceFila + 1) % TAMANHO_FILA;
+    }
+    
+    // Colocar as peças da fila na pilha
+    for (int i = 0; i < 3; i++) {
+        pilha->pecas[pilha->topo - i] = tempFila[2 - i]; // Inverter ordem para LIFO
+    }
+    
+    printf("Acao: troca multipla realizada entre os 3 primeiros da fila e os 3 da pilha\n");
 }
